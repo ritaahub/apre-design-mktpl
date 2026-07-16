@@ -1,0 +1,13 @@
+{
+  "name": "apre-design-marketplace",
+  "owner": {
+    "name": "Rita Aceto"
+  },
+  "plugins": [
+    {
+      "name": "apre-design",
+      "source": "./apre-design",
+      "description": "Editorial, non-generic PPTX presentation design built around a color palette and fonts you provide."
+    }
+  ]
+}
