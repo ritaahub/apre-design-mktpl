@@ -1,6 +1,6 @@
 ---
 name: apre-design
-description: "Rita Aceto's presentation design skill. Creates editorial, non-generic PPTX presentations built around a color palette and fonts provided by the user. Strong visual hierarchy, layout grammar, and a transformation lens that turns text into visuals. Output is always a .pptx file. Use when asked to build, convert, or redesign any presentation."
+description: "Rita Aceto's presentation design skill. Creates editorial, non-generic PPTX presentations built around a color palette and fonts provided by the user. Strong visual hierarchy, layout grammar, and a transformation lens that turns text into visuals. Also handles editing an uploaded PPTX template in place — swapping text, images, and/or color palette while preserving its existing layout structure. Output is always a .pptx file. Use when asked to build, convert, redesign, or edit any presentation, including 'update this template' or 'change the colors/images in this deck' requests."
 ---
 
 # apre-design
@@ -197,8 +197,11 @@ Bullets are the **last resort**, not the default.
 ### Phase 0: Detect Mode
 
 - **A: New presentation** → go to Phase 1
-- **B: Redesign existing PPTX** → extract content, go to Phase 1
-- **C: Enhance existing PPTX** → read content, apply visual transformation lens, go to Phase 3
+- **B: Redesign existing PPTX** → extract content, go to Phase 1 (builds a new layout system from scratch)
+- **C: Enhance existing PPTX** → read content, apply visual transformation lens, go to Phase 3 (keeps content, rebuilds visuals)
+- **D: Edit within an existing template** → user uploads a `.pptx` and wants to keep its layout structure as-is, just swap text, images, and/or the color palette → go to Phase 4b
+
+Ask which mode applies whenever a `.pptx` is uploaded and the request is ambiguous: "Do you want me to redesign this with a new layout system, or keep this template's structure and just update the content/colors/images?"
 
 ### Phase 1: Content & Brand Discovery
 
@@ -262,6 +265,36 @@ pip install python-pptx pillow
 4. Go to Phase 1 (skip content questions — use extracted content; still ask palette and font)
 5. Generate a new `.pptx` from the extracted content using the new design
 
+### Phase 4b: Edit Within an Existing Template (Mode D)
+
+For when the user uploads a `.pptx` they already like structurally and wants it kept intact — only content, images, and/or palette change. **Never restructure layouts, reposition placeholders, or change the layout grammar in this mode.** The template's design is the constraint, not a starting point.
+
+1. **Read the template.** Use `python-pptx` to open the file and inventory it:
+   - Every slide's layout, placeholders, and existing text runs
+   - Every picture/image shape, its position, and its size
+   - The theme's color scheme (`prs.slide_masters[...].theme`) and any explicit shape/font fill colors used across slides
+   - Fonts currently in use
+
+2. **Show the user what was found**, in plain terms: slide count, a short list of layouts detected (e.g. "Title, 4x Section Divider, 6x Content, 1x Closing"), where images currently sit, and the current palette read off the file (list the actual hex values found, not guesses).
+
+3. **Ask what to change** — present as independent toggles, since the user may want only one:
+   - **Text content** — new copy per slide, or share a doc/outline to map onto the existing structure
+   - **Images** — replace specific images (ask which slides, or accept a batch of new images and match them to existing image slots in order) or keep as-is
+   - **Color palette** — new hex codes/brand colors, or "keep as-is." If changing, ask which existing colors map to which new roles (e.g. "the navy background becomes X, the coral accent becomes Y") — default to a like-for-like role mapping (darkest→darkest, most saturated accent→most saturated accent) if the user doesn't specify one
+   - **Fonts** — new font, or keep as-is
+
+   Skip asking about anything the user already specified in their initial request.
+
+4. **Apply changes in place, preserving structure:**
+   - Text: edit existing text-frame runs directly rather than deleting/recreating shapes, so position and formatting scaffolding stay intact. Only resize font if new copy is significantly longer/shorter than the space allows.
+   - Images: replace the image data in-place at the same position/size/crop as the original (`picture.image` swap, or delete-and-reinsert at identical `left/top/width/height`), preserving frame, aspect handling, and any effects already applied.
+   - Palette: recolor by substitution — find every shape fill, font color, line color, and theme color matching an old palette value and replace it with its mapped new value throughout the deck. Do not introduce colors outside the new palette. Do not restyle shapes that use colors outside the detected palette (they're likely intentional, e.g. photos) unless the user asks.
+   - Fonts: if changed, apply the new font name to every run currently using the old font; leave sizes, weights, and alignment untouched.
+
+5. **Do not apply the visual transformation lens or the layout grammar in this mode** — those govern building new layouts, which is explicitly out of scope here.
+
+6. Generate the edited `.pptx` by modifying the opened presentation object directly (not rebuilding from scratch) and go to Phase 5.
+
 ### Phase 5: Delivery
 
 1. Run the generated Python script to produce the `.pptx` file
@@ -283,3 +316,4 @@ pip install python-pptx pillow
 - Multiple competing focal points per slide
 - Generic layouts: centered title + bulleted list is almost never the right answer
 - Producing HTML, CSS, or web files — the output is always `.pptx`
+- In Mode D (template editing): restructuring layouts, moving placeholders, or applying the transformation lens — the template's structure is fixed, only content/images/palette/fonts change

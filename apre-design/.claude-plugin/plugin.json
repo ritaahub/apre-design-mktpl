@@ -1,7 +1,7 @@
 {
   "name": "apre-design",
-  "version": "0.1.0",
-  "description": "Editorial, non-generic PPTX presentation design. Builds decks around a color palette and fonts you provide, with strong visual hierarchy, layout grammar, and a transformation lens that turns text into visuals instead of bullet points.",
+  "version": "0.2.0",
+  "description": "Editorial, non-generic PPTX presentation design. Builds decks around a color palette and fonts you provide, with strong visual hierarchy, layout grammar, and a transformation lens that turns text into visuals instead of bullet points. Also edits an uploaded PPTX template in place, preserving its layout.",
   "author": {
     "name": "Rita Aceto"
   },
